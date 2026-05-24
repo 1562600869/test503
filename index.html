@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级座位抽签工具</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+        }
+        .header h1 { font-size: 28px; font-weight: 600; }
+        .header p { opacity: 0.9; margin-top: 8px; }
+        .content { padding: 30px 40px; }
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 30px;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+        .tab:hover { color: #667eea; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .row-inputs {
+            display: flex;
+            gap: 20px;
+        }
+        .input-group { flex: 1; }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        .btn-success:hover { background: #059669; }
+        .hint {
+            color: #888;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .seats-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        .seats-table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 600px;
+        }
+        .seats-table td {
+            border: 2px solid #e0e0e0;
+            padding: 16px;
+            text-align: center;
+            min-width: 100px;
+            font-size: 15px;
+            background: #fafafa;
+        }
+        .seats-table td.occupied {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 500;
+        }
+        .seats-table td.empty {
+            color: #ccc;
+            font-style: italic;
+        }
+        .seats-table .row-label {
+            background: #f0f0f0;
+            font-weight: 600;
+            color: #666;
+            width: 50px;
+            min-width: 50px;
+        }
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .info-bar .count { font-weight: 500; color: #667eea; }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .history-item {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .history-time {
+            font-size: 14px;
+            color: #666;
+        }
+        .history-stats {
+            font-size: 13px;
+            color: #888;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: auto;
+            padding: 30px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 { font-size: 20px; }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .close-btn:hover { color: #333; }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            z-index: 2000;
+            transition: transform 0.3s;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎲 班级座位抽签工具</h1>
+            <p>随机分配座位，公平公正</p>
+        </div>
+        <div class="content">
+            <div class="tabs">
+                <button class="tab active" data-tab="students">学生名单</button>
+                <button class="tab" data-tab="config">座位布局</button>
+                <button class="tab" data-tab="draw">抽签</button>
+                <button class="tab" data-tab="history">历史记录</button>
+            </div>
+
+            <div id="students" class="tab-content active">
+                <div class="form-group">
+                    <label>学生姓名列表</label>
+                    <textarea id="studentsInput" placeholder="每行一个姓名，支持批量粘贴：&#10;张三&#10;李四&#10;王五"></textarea>
+                    <div class="hint">共 <span id="studentsCount">0</span> 名学生</div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="saveStudents()">保存名单</button>
+                    <button class="btn btn-secondary" onclick="clearStudents()">清空</button>
+                </div>
+            </div>
+
+            <div id="config" class="tab-content">
+                <div class="row-inputs">
+                    <div class="input-group">
+                        <label>行数</label>
+                        <input type="number" id="rowsInput" min="1" max="20" value="5">
+                    </div>
+                    <div class="input-group">
+                        <label>列数</label>
+                        <input type="number" id="colsInput" min="1" max="20" value="6">
+                    </div>
+                </div>
+                <div class="hint">共 <span id="seatsCount">30</span> 个座位</div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="saveConfig()">保存布局</button>
+                </div>
+            </div>
+
+            <div id="draw" class="tab-content">
+                <div class="info-bar">
+                    <div>学生数：<span class="count" id="drawStudentCount">0</span></div>
+                    <div>座位数：<span class="count" id="drawSeatCount">0</span></div>
+                    <div>空位数：<span class="count" id="drawEmptyCount">0</span></div>
+                </div>
+                <div class="actions" style="margin-bottom: 20px;">
+                    <button class="btn btn-success" onclick="doDraw()">🎲 开始抽签</button>
+                    <button class="btn btn-secondary" onclick="doDraw()">🔄 重新抽签</button>
+                </div>
+                <div id="drawResult"></div>
+            </div>
+
+            <div id="history" class="tab-content">
+                <div id="historyList" class="history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">抽签结果</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = '/api';
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        async function apiGet(url) {
+            const res = await fetch(API_BASE + url);
+            return res.json();
+        }
+
+        async function apiPost(url, data) {
+            const res = await fetch(API_BASE + url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return res.json();
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+                if (tab.dataset.tab === 'history') loadHistory();
+                if (tab.dataset.tab === 'draw') loadDrawInfo();
+            });
+        });
+
+        function updateStudentsCount() {
+            const text = document.getElementById('studentsInput').value;
+            const count = text.split('\n').filter(l => l.trim()).length;
+            document.getElementById('studentsCount').textContent = count;
+        }
+        document.getElementById('studentsInput').addEventListener('input', updateStudentsCount);
+
+        function updateSeatsCount() {
+            const rows = parseInt(document.getElementById('rowsInput').value) || 0;
+            const cols = parseInt(document.getElementById('colsInput').value) || 0;
+            document.getElementById('seatsCount').textContent = rows * cols;
+        }
+        document.getElementById('rowsInput').addEventListener('input', updateSeatsCount);
+        document.getElementById('colsInput').addEventListener('input', updateSeatsCount);
+
+        async function loadStudents() {
+            const data = await apiGet('/students');
+            document.getElementById('studentsInput').value = data.students.join('\n');
+            updateStudentsCount();
+        }
+
+        async function saveStudents() {
+            const text = document.getElementById('studentsInput').value;
+            const names = text.split('\n').map(l => l.trim()).filter(l => l);
+            await apiPost('/students', { students: names });
+            showToast('名单已保存');
+        }
+
+        function clearStudents() {
+            document.getElementById('studentsInput').value = '';
+            updateStudentsCount();
+        }
+
+        async function loadConfig() {
+            const data = await apiGet('/config');
+            document.getElementById('rowsInput').value = data.rows;
+            document.getElementById('colsInput').value = data.cols;
+            updateSeatsCount();
+        }
+
+        async function saveConfig() {
+            const rows = parseInt(document.getElementById('rowsInput').value) || 5;
+            const cols = parseInt(document.getElementById('colsInput').value) || 6;
+            await apiPost('/config', { rows, cols });
+            showToast('布局已保存');
+        }
+
+        async function loadDrawInfo() {
+            const [students, config] = await Promise.all([apiGet('/students'), apiGet('/config')]);
+            const studentCount = students.students.length;
+            const seatCount = config.rows * config.cols;
+            document.getElementById('drawStudentCount').textContent = studentCount;
+            document.getElementById('drawSeatCount').textContent = seatCount;
+            document.getElementById('drawEmptyCount').textContent = Math.max(0, seatCount - studentCount);
+        }
+
+        async function doDraw() {
+            const result = await apiPost('/draw', {});
+            renderDrawResult(result);
+        }
+
+        function renderDrawResult(result) {
+            const { rows, cols, seats, students } = result;
+            let html = '<div class="seats-container"><table class="seats-table">';
+            for (let r = 0; r < rows; r++) {
+                html += '<tr>';
+                html += `<td class="row-label">${r + 1}排</td>`;
+                for (let c = 0; c < cols; c++) {
+                    const name = seats[r][c];
+                    if (name) {
+                        html += `<td class="occupied">${name}</td>`;
+                    } else {
+                        html += `<td class="empty">空位</td>`;
+                    }
+                }
+                html += '</tr>';
+            }
+            html += '</table></div>';
+            document.getElementById('drawResult').innerHTML = html;
+        }
+
+        async function loadHistory() {
+            const data = await apiGet('/history');
+            const list = document.getElementById('historyList');
+            if (data.history.length === 0) {
+                list.innerHTML = '<div class="empty-state">暂无抽签历史记录</div>';
+                return;
+            }
+            let html = '';
+            data.history.forEach(item => {
+                const { rows, cols, students } = item.result;
+                html += `
+                    <div class="history-item" onclick="showHistoryDetail(${item.id})">
+                        <div>
+                            <div class="history-time">${item.created_at}</div>
+                            <div class="history-stats">${students.length}名学生 · ${rows}行${cols}列 · ${rows * cols}个座位</div>
+                        </div>
+                        <div style="color: #667eea;">查看 →</div>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        function showHistoryDetail(id) {
+            apiGet('/history').then(data => {
+                const item = data.history.find(h => h.id === id);
+                if (item) {
+                    document.getElementById('modalTitle').textContent = `抽签结果 - ${item.created_at}`;
+                    const { rows, cols, seats } = item.result;
+                    let html = '<div class="seats-container"><table class="seats-table">';
+                    for (let r = 0; r < rows; r++) {
+                        html += '<tr>';
+                        html += `<td class="row-label">${r + 1}排</td>`;
+                        for (let c = 0; c < cols; c++) {
+                            const name = seats[r][c];
+                            if (name) {
+                                html += `<td class="occupied">${name}</td>`;
+                            } else {
+                                html += `<td class="empty">空位</td>`;
+                            }
+                        }
+                        html += '</tr>';
+                    }
+                    html += '</table></div>';
+                    document.getElementById('modalContent').innerHTML = html;
+                    document.getElementById('modal').classList.add('active');
+                }
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') closeModal();
+        });
+
+        (async function init() {
+            await Promise.all([loadStudents(), loadConfig()]);
+        })();
+    </script>
+</body>
+</html>
